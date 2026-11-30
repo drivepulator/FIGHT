@@ -439,7 +439,7 @@ struct AthleteProfile: Codable, Identifiable, Equatable {
         fightDate = try c.decodeIfPresent(Date.self, forKey: .fightDate)
         campLengthWeeks = try c.decodeIfPresent(Int.self, forKey: .campLengthWeeks) ?? 8
         bagPreferences = (try? c.decodeIfPresent(BagPreferences.self, forKey: .bagPreferences)) ?? BagPreferences()
-        useImperial = (try? c.decodeIfPresent(Bool.self, forKey: .useImperial)) ?? false
+        useImperial = (try? c.decodeIfPresent(Bool.self, forKey: .useImperial)) ?? (Locale.current.measurementSystem == .us)
         heightImperial = (try? c.decodeIfPresent(Bool.self, forKey: .heightImperial)) ?? useImperial
         bio = (try? c.decodeIfPresent(FighterBio.self, forKey: .bio)) ?? FighterBio()
         setupDone = (try? c.decodeIfPresent(Bool.self, forKey: .setupDone)) ?? false
