@@ -403,7 +403,9 @@ final class WorkoutSession {
             return
         }
         guard let workout = store.workouts.first(where: { $0.id == id }) else {
-            UserDefaults.standard.removeObject(forKey: Self.pendingHealthSaveKey)
+            if !store.trash.contains(where: { $0.id == id }) {
+                UserDefaults.standard.removeObject(forKey: Self.pendingHealthSaveKey)
+            }
             return
         }
         let samples = store.resolvedSamples(for: workout)
