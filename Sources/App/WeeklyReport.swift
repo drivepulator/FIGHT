@@ -36,7 +36,7 @@ struct WeeklyReportData {
         self.start = now.addingTimeInterval(-7 * 86400)
         self.coach = CoachEngine.buildReport(
             workouts: store.workouts, readings: store.activeReadings, profile: profile,
-            resolveSamples: { store.resolvedSamples(for: $0) }, now: now
+            resolveSamples: { store.resolvedSamples(for: $0) }, gym: store.gymLoads, now: now
         )
         let weekStart = now.addingTimeInterval(-7 * 86400)
         let weekSessions = store.workouts

@@ -242,13 +242,17 @@ enum CoachEngine {
 
     // MARK: Training load (Banister fitness–fatigue)
 
-    static func trainingLoad(workouts: [SavedWorkout], days: Int = 56, now: Date = Date()) -> [TrainingLoadPoint] {
+    static func trainingLoad(workouts: [SavedWorkout], gym: [GymLoad] = [], days: Int = 56, now: Date = Date()) -> [TrainingLoadPoint] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: now)
         let warmup = 84
         var daily: [Date: Double] = [:]
         for w in workouts {
             daily[cal.startOfDay(for: w.startDate), default: 0] += w.effectiveLoad
+        }
+        // Gym sessions from LIFT add to the same fitness and fatigue.
+        for g in gym where g.date <= now {
+            daily[cal.startOfDay(for: g.date), default: 0] += g.load
         }
         var ctl = 0.0, atl = 0.0
         var points: [TrainingLoadPoint] = []
@@ -271,6 +275,7 @@ enum CoachEngine {
         readings allReadings: [ReadinessReading],
         profile: AthleteProfile,
         resolveSamples: (SavedWorkout) -> [HeartRatePoint],
+        gym: [GymLoad] = [],
         now: Date = Date()
     ) -> CoachReport {
         let workouts = allWorkouts.filter { $0.profileID == profile.id }.sorted { $0.startDate > $1.startDate }
@@ -297,7 +302,7 @@ enum CoachEngine {
             }
         }
 
-        let load = trainingLoad(workouts: workouts, now: now)
+        let load = trainingLoad(workouts: workouts, gym: gym, now: now)
         let aerobic = aerobicScore(recent: recent, previous: previous, profile: profile, vt1: vt1, readings: readings, maxHR: maxHR)
         let anaerobic = anaerobicScore(recent: recent, previous: previous, zones: zones, maxHR: maxHR, samplesByID: samplesByID)
         let stamina = staminaScore(recent: recent, previous: previous)
@@ -305,7 +310,7 @@ enum CoachEngine {
         let consistency = consistencyScore(recent: recent, previous: previous, now: now)
         let balance = loadBalanceScore(load: load)
         let mix = intensityMixScore(recent: recent, previous: previous)
-        let readiness = readinessScore(load: load, readings: readings, workouts: workouts, profile: profile, now: now)
+        let readiness = readinessScore(load: load, readings: readings, workouts: workouts, gym: gym, profile: profile, now: now)
 
         let core = [aerobic, anaerobic, stamina, recovery]
         let fightFitness = blend(core.map { ($0.score.map(Double.init), 1.0) })
@@ -570,7 +575,7 @@ enum CoachEngine {
     }
 
     private static func readinessScore(load: [TrainingLoadPoint], readings: [ReadinessReading],
-                                       workouts: [SavedWorkout], profile: AthleteProfile, now: Date) -> MetricScore {
+                                       workouts: [SavedWorkout], gym: [GymLoad] = [], profile: AthleteProfile, now: Date) -> MetricScore {
         let form = load.last?.form
         let today = readings.first.flatMap { now.timeIntervalSince($0.date) < 18 * 3600 ? $0 : nil }
 
@@ -589,7 +594,10 @@ enum CoachEngine {
         }
         let jump = today.flatMap { jumpRatio(today: $0, readings: readings) }
         let lastHard = workouts.first { isHardSession($0, profile: profile) }
-        let hoursSinceHard = lastHard.map { now.timeIntervalSince($0.endDate) / 3600 }
+        // A heavy leg day in LIFT counts as hard too.
+        let lastHardGym = gym.filter { $0.hard && $0.date <= now }.map { $0.date.addingTimeInterval($0.minutes * 60) }.max()
+        let lastHardEnd = [lastHard?.endDate, lastHardGym].compactMap { $0 }.max()
+        let hoursSinceHard = lastHardEnd.map { now.timeIntervalSince($0) / 3600 }
 
         let score = blend([
             (form.map { scale($0, worst: -30, best: 10) }, 0.30),
@@ -607,6 +615,10 @@ enum CoachEngine {
         if let d = rhrDelta { evidence.append(String(format: "Resting HR %+.0f BPM vs baseline", d)) }
         if let t = today, t.hasSelfRatings { evidence.append("Sleep \(t.sleepQuality)/5 • Soreness \(t.soreness)/5") }
         if let h = hoursSinceHard { evidence.append(String(format: "%.0f h since last hard session", h)) }
+        let gymWeek = gym.filter { now.timeIntervalSince($0.date) < 7 * 86400 && $0.date <= now }
+        if !gymWeek.isEmpty {
+            evidence.append("Includes \(gymWeek.count) gym session\(gymWeek.count == 1 ? "" : "s") from LIFT this week")
+        }
         if today == nil { evidence.append("Do a 2-min readiness check for HRV-based readiness") }
 
         let headline: String

@@ -31,10 +31,17 @@ struct FightApp: App {
                 }
                 WeeklyNudge.install()
                 session.bind(ble: bleManager, store: workoutStore, health: healthKit)
+                workoutStore.syncFamily()
                 workoutStore.refreshCoach()
+                workoutStore.setHealthGymLoads(await healthKit.liftSessions())
                 if !session.isRecording { WorkoutSession.endLeftoverActivities() }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    // Pick up whatever LIFT logged while FIGHT was closed.
+                    workoutStore.syncFamily()
+                    Task { workoutStore.setHealthGymLoads(await healthKit.liftSessions()) }
+                }
                 if phase != .active {
                     workoutStore.flushPendingSaves()
                     session.saveDraftNow()

@@ -25,7 +25,7 @@ final class HealthKitManager: ObservableObject {
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var readTypes: Set<HKObjectType> {
-        [HKQuantityType(.restingHeartRate), HKQuantityType(.bodyMass), HKCategoryType(.sleepAnalysis)]
+        [HKQuantityType(.restingHeartRate), HKQuantityType(.bodyMass), HKCategoryType(.sleepAnalysis), HKObjectType.workoutType()]
     }
 
     // MARK: Reading from Health
@@ -101,6 +101,34 @@ final class HealthKitManager: ObservableObject {
             return total >= 1800 ? total / 3600 : nil
         } catch {
             return nil
+        }
+    }
+
+    /// Strength sessions LIFT saved to Apple Health (the fallback when the shared App Group file isn't there).
+    func liftSessions(days: Int = 84) async -> [GymLoad] {
+        guard isAvailable, isAuthorized else { return [] }
+        let since = Date().addingTimeInterval(-Double(days) * 86400)
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: since, end: nil),
+            HKQuery.predicateForObjects(withMetadataKey: "LiftSession")
+        ])
+        do {
+            let descriptor = HKSampleQueryDescriptor(
+                predicates: [.workout(predicate)],
+                sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+                limit: 300
+            )
+            let workouts = try await descriptor.result(for: store)
+            return workouts.map { w in
+                let minutes = w.duration / 60
+                let rpe = (w.metadata?["LiftRPE"] as? Double) ?? 7
+                let session = w.metadata?["LiftSession"] as? String ?? ""
+                let legs = ["lower", "fullA", "fullB"].contains(session)
+                let load = rpe * minutes * 0.25
+                return GymLoad(date: w.startDate, minutes: minutes, load: load, hard: (legs && rpe >= 8) || load >= 90, legs: legs)
+            }
+        } catch {
+            return []
         }
     }
 

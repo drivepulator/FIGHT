@@ -30,6 +30,41 @@ final class WorkoutStore: ObservableObject {
     @Published var plans: [TrainingPlan] = []
     @Published var soreness: [SorenessEntry] = [] { didSet { dataVersion &+= 1 } }
 
+    // MARK: Family link (LIFT)
+
+    /// LIFT's entry in the shared family file (nil without the App Group or before LIFT has written).
+    @Published private(set) var familyLift: FamilyEntry?
+    /// Gym sessions from LIFT (shared file first, Apple Health for anything missing), counted in the load.
+    @Published private(set) var gymLoads: [GymLoad] = [] { didSet { dataVersion &+= 1 } }
+    private var healthGymLoads: [GymLoad] = []
+
+    var familyLinkActive: Bool { FamilyLinkIO.isAvailable }
+
+    /// Reads LIFT's entry, takes today's LIFT check if FIGHT has none, then publishes FIGHT's own entry.
+    func syncFamily() {
+        if familyLinkActive {
+            familyLift = FamilyLinkIO.read()?.apps[FamilyLink.lift]
+            if let r = FamilyLink.importedReading(familyLift, existing: activeReadings) { addReadiness(r) }
+        }
+        let next = FamilyLink.merge(family: FamilyLink.gymLoads(familyLift), health: healthGymLoads)
+        if next != gymLoads { gymLoads = next }
+        publishFamily()
+    }
+
+    /// Strength sessions LIFT saved to Apple Health, used when the shared file isn't there.
+    func setHealthGymLoads(_ loads: [GymLoad]) {
+        healthGymLoads = loads
+        let next = FamilyLink.merge(family: FamilyLink.gymLoads(familyLift), health: loads)
+        if next != gymLoads { gymLoads = next }
+    }
+
+    func publishFamily() {
+        guard familyLinkActive else { return }
+        let profile = activeProfile
+        FamilyLinkIO.write(FamilyLink.entry(profile: profile, workouts: workouts, readings: activeReadings,
+                                            readiness: coachProfileID == profile.id ? coachReport?.readiness.score : nil))
+    }
+
     // MARK: Shared coach report (computed once, in the background)
 
     /// Bumped whenever anything the coach reads changes.
@@ -46,7 +81,7 @@ final class WorkoutStore: ObservableObject {
     func coachReportNow() -> CoachReport {
         if let r = coachReport, coachProfileID == activeProfileID { return r }
         return CoachEngine.buildReport(workouts: workouts, readings: activeReadings, profile: activeProfile,
-                                       resolveSamples: { self.resolvedSamples(for: $0) })
+                                       resolveSamples: { self.resolvedSamples(for: $0) }, gym: gymLoads)
     }
 
     /// Recomputes the coach report if data changed since the last time (cheap to call often).
@@ -60,6 +95,7 @@ final class WorkoutStore: ObservableObject {
         let all = workouts
         let readings = activeReadings
         let sore = soreness
+        let gym = gymLoads
         let resolve = Self.samplesResolver(archives: archivesDirectory)
         if coachProfileID != profile.id { coachReport = nil }
         coachTask?.cancel()
@@ -68,7 +104,7 @@ final class WorkoutStore: ObservableObject {
             guard !Task.isCancelled else { return }
             let result = await Task.detached(priority: .userInitiated) {
                 CoachSnapshot(
-                    report: CoachEngine.buildReport(workouts: all, readings: readings, profile: profile, resolveSamples: resolve),
+                    report: CoachEngine.buildReport(workouts: all, readings: readings, profile: profile, resolveSamples: resolve, gym: gym),
                     insights: CoachInsights.build(profile: profile, workouts: all, readings: readings,
                                                   soreness: sore, resolveSamples: resolve))
             }.value
@@ -76,6 +112,7 @@ final class WorkoutStore: ObservableObject {
             self.coachReport = result.report
             self.coachInsights = result.insights
             self.coachProfileID = profile.id
+            self.publishFamily()
         }
     }
     /// Recently Deleted.

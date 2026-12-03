@@ -14,6 +14,13 @@ struct ProfileSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingBreathing = false
     @State private var showingSoreness = false
+
+    /// Which bridge to LIFT is live: the shared App Group file, or Apple Health only.
+    private var liftLinkStatus: String {
+        guard workoutStore.familyLinkActive else { return "Via Apple Health" }
+        guard let l = workoutStore.familyLift else { return "Waiting for LIFT" }
+        return "Linked · " + l.updated.formatted(.relative(presentation: .named))
+    }
     @State private var showingWarmUp = false
     @AppStorage("fight.getReadySeconds") private var getReadySeconds = 10
     @AppStorage("fight.pauseOnCalls") private var pauseOnCalls = true
@@ -285,6 +292,7 @@ struct ProfileSettingsView: View {
                                 .controlSize(.small)
                             }
                         }
+                        LabeledContent("LIFT", value: liftLinkStatus)
                         Toggle("Auto-save workouts to Health", isOn: $healthKit.autoSaveEnabled)
                             .tint(.pink)
                         Text("Saves each finished session as a Health workout with its full heart-rate trace and active calories. Past workouts can be sent from their detail screen.")

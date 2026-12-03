@@ -78,6 +78,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$APP/PlugIns/FIGHTWidget.appex"
           codesign --force --sign - --timestamp=none --entitlements Config/FIGHT.entitlements "$APP"
           codesign -d --entitlements - "$APP" 2>/dev/null | grep -q com.apple.developer.healthkit
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -q group.com.shon.family
           echo "HealthKit entitlement embedded."
           zip -qry FIGHT.ipa Payload
 
