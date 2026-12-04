@@ -1,5 +1,7 @@
 import Foundation
 
+// Shared by LIFT and FIGHT: identical in both apps. LIFT holds the original; see scripts/sync-family-ui.sh.
+
 /// The "hold to end" countdown, kept apart from the button's looks so it can't be reset by
 /// the screen redrawing, and so it can be tested.
 @MainActor

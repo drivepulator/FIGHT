@@ -1411,7 +1411,8 @@ struct LiveWorkoutView: View {
                     .sensoryFeedback(.impact(weight: .heavy), trigger: session.isRestPeriod)
                 }
             }
-            HoldToEndButton(height: buttonHeight) { session.finishAndSave() }
+            HoldToEndButton(title: "Hold to end", icon: "stop.fill", height: buttonHeight, tint: Theme.red,
+                            accessibilityName: "End workout") { session.finishAndSave() }
         }
         .padding(.horizontal)
         .padding(.vertical, 16)

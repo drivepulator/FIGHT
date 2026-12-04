@@ -18,6 +18,8 @@ struct FamilyEntry: Codable, Hashable {
     var fightDate: Date?
     /// The last few weeks of sessions, newest last.
     var sessions: [FamilySession] = []
+    /// Current body weight, kg, as of `updated`.
+    var bodyWeight: Double?
 }
 
 struct FamilyCheck: Codable, Hashable {
@@ -108,7 +110,7 @@ enum FamilyLink {
                         legsSore: nil, restingHR: $0.restingHR, hrv: $0.rmssd)
         }
         return FamilyEntry(app: fight, updated: now, readiness: readiness, check: check,
-                           fightDate: profile.fightDate, sessions: sessions)
+                           fightDate: profile.fightDate, sessions: sessions, bodyWeight: profile.weightKg)
     }
 
     /// Replaces our entry and keeps everyone else's.

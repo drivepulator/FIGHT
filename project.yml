@@ -76,7 +76,7 @@ targets:
       - path: Sources/App/Encouragement.swift
       - path: Sources/App/RouteMath.swift
       - path: Sources/App/WorkoutMenu.swift
-      - path: Sources/App/HoldCountdown.swift
+      - path: Sources/App/Family/HoldCountdown.swift
       - path: Sources/App/HRAlerts.swift
       - path: Sources/App/FamilyLink.swift
       - path: Sources/App/HREstimator.swift

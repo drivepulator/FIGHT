@@ -43,58 +43,19 @@ struct RootView: View {
     }
 }
 
-/// Corner · START · Record.
+/// Corner · START · Record: the shared family tab bar in red.
 struct FightTabBar: View {
     @EnvironmentObject var navigation: AppNavigation
     /// Height above the home indicator, for content margins.
-    static let height: CGFloat = 62
+    static let height = FamilyTheme.tabBarHeight
 
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
-            tab(.corner, title: "Corner", icon: "figure.boxing")
-            Button {
-                navigation.selectedTab = .corner
-                navigation.showingStart = true
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(Theme.red)
-                        .frame(width: 64, height: 64)
-                    Image(systemName: "play.fill")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
-                }
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .offset(y: -12)
-            .frame(width: 96)
-            .accessibilityLabel("Start training")
-            .sensoryFeedback(.impact(weight: .medium), trigger: navigation.showingStart)
-            tab(.record, title: "Record", icon: "chart.bar.fill")
+        FamilyTabBar<AppNavigation.Tab>(left: .init(tab: .corner, title: "Corner", icon: "figure.boxing"),
+                     right: .init(tab: .record, title: "Record", icon: "chart.bar.fill"),
+                     selection: $navigation.selectedTab, startLabel: "Start training") {
+            navigation.selectedTab = .corner
+            navigation.showingStart = true
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 6)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
-    }
-
-    private func tab(_ t: AppNavigation.Tab, title: String, icon: String) -> some View {
-        let selected = navigation.selectedTab == t
-        return Button {
-            navigation.selectedTab = t
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: icon).font(.title3)
-                Text(title).font(.caption2.weight(.semibold))
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .foregroundStyle(selected ? Theme.red : Color.secondary)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
