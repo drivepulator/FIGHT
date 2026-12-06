@@ -426,6 +426,12 @@ final class BLEHeartRateManager: NSObject, ObservableObject {
         writeLogger(LoggerProtocol.forgetBand)
     }
 
+    /// Clear all stored readings from the logger (call after a session saves successfully).
+    func loggerClearLog() {
+        guard isLogger else { return }
+        writeLogger(LoggerProtocol.clearLog)
+    }
+
     private func handleLoggerPacket(_ data: Data) {
         switch LoggerProtocol.parsePacket(data) {
         case .readings(let r):

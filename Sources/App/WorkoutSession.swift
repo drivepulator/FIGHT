@@ -1310,6 +1310,7 @@ final class WorkoutSession {
         }
         if store.save(saved) {
             deleteDraft()
+            ble?.loggerClearLog()
         } else {
             // Not written (phone full?): the crash-safety copy stays and is offered again next launch.
             unsavedWorkout = saved

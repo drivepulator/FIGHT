@@ -123,7 +123,10 @@ static void blink(int pin, int times) {
 }
 
 static void storeReading(uint8_t bpm) {
-  readings[logHead].uptime = uptimeSeconds();
+  uint32_t now = uptimeSeconds();
+  // Some straps fire multiple notifications per second; keep one per second.
+  if (logCount > 0 && readingAt(logCount - 1).uptime == now) return;
+  readings[logHead].uptime = now;
   readings[logHead].bpm = bpm;
   logHead = (logHead + 1) % LOG_CAPACITY;
   if (logCount < LOG_CAPACITY) logCount++;
@@ -265,7 +268,9 @@ static void scanCallback(ble_gap_evt_adv_report_t* report) {
 
 static void bandMeasurementCallback(BLEClientCharacteristic* chr, uint8_t* data, uint16_t len) {
   if (len < 2) return;
-  uint16_t bpm = (data[0] & 0x01) ? (uint16_t)(data[1] | (data[2] << 8)) : data[1];
+  bool is16bit = data[0] & 0x01;
+  if (is16bit && len < 3) return;
+  uint16_t bpm = is16bit ? (uint16_t)(data[1] | (data[2] << 8)) : data[1];
   if (bpm > 0 && bpm < 255) storeReading((uint8_t)bpm);
   // Pass the measurement through unchanged (heart rate and RR intervals).
   if (phoneConn != BLE_CONN_HANDLE_INVALID) hrMeasurement.notify(phoneConn, data, len);
