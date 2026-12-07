@@ -10,7 +10,7 @@ enum HRVMath {
     struct RRQuality {
         let cleanRR: [Double]
         let artifactRate: Double
-        var isUsableForHRV: Bool { cleanRR.count >= 60 && artifactRate <= 0.10 }
+        var isUsableForHRV: Bool { cleanRR.count >= 30 && artifactRate <= 0.10 }
         /// DFA α1 is biased by more than ~3% artifacts (Rogers et al.), even after correction.
         var isUsableForDFA: Bool { cleanRR.count >= 100 && artifactRate <= 0.03 }
     }

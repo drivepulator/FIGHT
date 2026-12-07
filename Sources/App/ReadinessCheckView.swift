@@ -7,6 +7,7 @@ struct ReadinessCheckView: View {
     @EnvironmentObject var workoutStore: WorkoutStore
     @EnvironmentObject var healthKit: HealthKitManager
     @State private var sleepHours: Double?
+    @State private var healthKitHRV: Double?
     @Environment(\.dismiss) private var dismiss
 
     private enum Phase { case intro, measuring, questions, result }
@@ -162,7 +163,14 @@ struct ReadinessCheckView: View {
 
             HStack(spacing: 32) {
                 stat("Heart Rate", bleManager.currentBPM > 0 ? "\(bleManager.currentBPM)" : "--", "BPM")
-                stat("Beats Captured", "\(rrCollected.count)", rrCollected.isEmpty && elapsed > 20 ? "no RR data" : "RR")
+                stat("Beats Captured", "\(rrCollected.count)", rrCollected.isEmpty && elapsed > 20 ? "no beat data" : "RR intervals")
+            }
+            if rrCollected.isEmpty && elapsed > 20 {
+                Text("No beat-to-beat data yet. Moisten the strap contacts and check the fit. Chest straps give the most accurate HRV.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
             }
 
             if bleManager.sensorContactDetected == false {
@@ -196,9 +204,13 @@ struct ReadinessCheckView: View {
         VStack(alignment: .leading, spacing: 20) {
             Color.clear.frame(height: 0)
                 .task {
-                    guard sleepHours == nil, let h = await healthKit.lastNightSleepHours() else { return }
-                    sleepHours = h
-                    sleepQuality = SleepScore.quality(hours: h)
+                    async let sleep = healthKit.lastNightSleepHours()
+                    async let hrv = healthKit.recentHRV()
+                    if sleepHours == nil, let h = await sleep {
+                        sleepHours = h
+                        sleepQuality = SleepScore.quality(hours: h)
+                    }
+                    healthKitHRV = await hrv
                 }
             Text("How do you feel?")
                 .font(.title2.weight(.bold))
@@ -334,12 +346,28 @@ struct ReadinessCheckView: View {
                         unit: "BPM",
                         comparison: baseRHR.map { String(format: "%+.0f vs usual", Double(r.restingHR) - $0) }
                     )
-                    resultTile(
-                        title: "HRV Score",
-                        value: r.hrvScore.map(String.init) ?? "--",
-                        unit: r.rmssd.map { String(format: "RMSSD %.0f ms", $0) } ?? "signal too noisy",
-                        comparison: zip2(r.hrvScore, avgHRV).map { String(format: "%+.0f vs usual", Double($0.0) - $0.1) }
-                    )
+                    if r.rmssd != nil {
+                        resultTile(
+                            title: "HRV Score",
+                            value: r.hrvScore.map(String.init) ?? "--",
+                            unit: r.rmssd.map { String(format: "RMSSD %.0f ms", $0) } ?? "signal too noisy",
+                            comparison: zip2(r.hrvScore, avgHRV).map { String(format: "%+.0f vs usual", Double($0.0) - $0.1) }
+                        )
+                    } else if let sdnn = healthKitHRV {
+                        resultTile(
+                            title: "HRV (Health)",
+                            value: String(format: "%.0f", sdnn),
+                            unit: "ms SDNN",
+                            comparison: "from Apple Watch"
+                        )
+                    } else {
+                        resultTile(
+                            title: "HRV Score",
+                            value: "--",
+                            unit: rrCollected.isEmpty ? "no beat data" : "signal too noisy",
+                            comparison: nil
+                        )
+                    }
                 }
 
                 if let j = r.jumpCm {

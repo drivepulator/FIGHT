@@ -25,7 +25,8 @@ final class HealthKitManager: ObservableObject {
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var readTypes: Set<HKObjectType> {
-        [HKQuantityType(.restingHeartRate), HKQuantityType(.bodyMass), HKCategoryType(.sleepAnalysis)]
+        [HKQuantityType(.restingHeartRate), HKQuantityType(.bodyMass),
+         HKCategoryType(.sleepAnalysis), HKQuantityType(.heartRateVariabilitySDNN)]
     }
 
     // MARK: Reading from Health
@@ -102,6 +103,16 @@ final class HealthKitManager: ObservableObject {
         } catch {
             return nil
         }
+    }
+
+    /// Most recent HRV (SDNN, ms) recorded in Apple Health in the last 24 hours. Usually from Apple Watch.
+    func recentHRV() async -> Double? {
+        guard isAvailable else { return nil }
+        let since = Date().addingTimeInterval(-86400)
+        let samples = await quantitySamples(HKQuantityType(.heartRateVariabilitySDNN),
+                                            unit: .secondUnit(with: .milli),
+                                            since: since)
+        return samples.first?.value
     }
 
     /// Imports daily resting HR (e.g. from Apple Watch) for days without a readiness check.
