@@ -613,6 +613,7 @@ struct DeviceScannerSheet: View {
             List {
                 if bleManager.isConnected {
                     Section("Connected") {
+                        // Device status row
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Image(systemName: "heart.circle.fill")
@@ -645,32 +646,6 @@ struct DeviceScannerSheet: View {
                                         .foregroundStyle(battery > 20 ? Color.secondary : Color.orange)
                                 }
                             }
-                            if bleManager.isLogger {
-                                NavigationLink {
-                                    FightLoggerView()
-                                        .environmentObject(bleManager)
-                                } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: "cpu")
-                                            .font(.title3)
-                                            .foregroundStyle(Theme.red)
-                                            .frame(width: 28)
-                                            .accessibilityHidden(true)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text("FIGHT Logger")
-                                                .font(.subheadline.weight(.semibold))
-                                            if let s = bleManager.loggerStatus {
-                                                Text(s.bandConnected
-                                                     ? "\(s.storedReadings) readings stored · band connected"
-                                                     : "Looking for your band…")
-                                                    .font(.caption)
-                                                    .foregroundStyle(s.bandConnected ? Color.secondary : Color.orange)
-                                            }
-                                        }
-                                    }
-                                    .padding(.vertical, 4)
-                                }
-                            }
                             Button("Disconnect", role: .destructive) {
                                 if WorkoutSession.shared?.isRecording == true {
                                     confirmingDisconnect = true
@@ -688,6 +663,34 @@ struct DeviceScannerSheet: View {
                             .controlSize(.small)
                         }
                         .padding(.vertical, 2)
+
+                        // FIGHT Logger row — separate tappable row so it's clearly visible
+                        if bleManager.isLogger {
+                            NavigationLink {
+                                FightLoggerView()
+                                    .environmentObject(bleManager)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "cpu")
+                                        .font(.title3)
+                                        .foregroundStyle(Theme.red)
+                                        .frame(width: 28)
+                                        .accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("FIGHT Logger")
+                                            .font(.subheadline.weight(.semibold))
+                                        if let s = bleManager.loggerStatus {
+                                            Text(s.bandConnected
+                                                 ? "\(s.storedReadings) readings · band connected"
+                                                 : "Looking for your band…")
+                                                .font(.caption)
+                                                .foregroundStyle(s.bandConnected ? Color.secondary : Color.orange)
+                                        }
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
                     }
                 }
 
