@@ -22,6 +22,9 @@ struct FightLoggerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                if ble.loggerStatus?.bandConnected == false {
+                    bandSearchBanner
+                }
                 statusGrid
                 bufferGauge
                 if ble.isLogger { downloadSection }
@@ -32,6 +35,34 @@ struct FightLoggerView: View {
         .background(Theme.canvas.ignoresSafeArea())
         .navigationTitle("FIGHT Logger")
         .navigationBarTitleDisplayMode(.large)
+    }
+
+    // MARK: Band search banner
+
+    private var bandSearchBanner: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                Text("Logger can't find your strap")
+                    .font(.headline)
+            }
+            Text("The logger scans for the nearest active strap. Make sure you're wearing it and that the electrodes are moist.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button {
+                ble.loggerForgetBand()
+            } label: {
+                Label("Scan for strap now", systemImage: "antenna.radiowaves.left.and.right")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 2)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+        }
+        .padding(16)
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Color.orange.opacity(0.3), lineWidth: 1))
     }
 
     // MARK: Status grid
@@ -207,14 +238,14 @@ struct FightLoggerView: View {
                            label: "Pair a different band", color: .orange) {
                 showForgetConfirm = true
             }
-            .confirmationDialog("Switch band?", isPresented: $showForgetConfirm,
+            .confirmationDialog("Forget this strap?", isPresented: $showForgetConfirm,
                                 titleVisibility: .visible) {
-                Button("Forget current band and scan", role: .destructive) {
+                Button("Forget and scan for nearest strap", role: .destructive) {
                     ble.loggerForgetBand()
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The logger drops its current pairing and connects to the nearest strap it finds. The existing log is kept.")
+                Text("The logger drops its current pairing and immediately scans for the nearest active strap. Your stored readings are kept.")
             }
 
             Divider().padding(.leading, 48)

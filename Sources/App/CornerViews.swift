@@ -216,6 +216,50 @@ struct LastSessionCard: View {
     }
 }
 
+/// Tappable card on the Corner tab when a FIGHT Logger is connected.
+/// Opens the full control panel without needing to start a workout.
+struct FightLoggerCard: View {
+    @EnvironmentObject var bleManager: BLEHeartRateManager
+
+    var body: some View {
+        if bleManager.isLogger {
+            NavigationLink {
+                FightLoggerView().environmentObject(bleManager)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "cpu")
+                        .font(.title3)
+                        .foregroundStyle(bandConnected ? Color.green : Color.orange)
+                        .frame(width: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("FIGHT Logger").font(.headline)
+                        Text(statusText)
+                            .font(.subheadline)
+                            .foregroundStyle(bandConnected ? Color.secondary : Color.orange)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.tertiary)
+                }
+                .card()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var bandConnected: Bool { bleManager.loggerStatus?.bandConnected == true }
+
+    private var statusText: String {
+        guard let s = bleManager.loggerStatus else { return "Connected" }
+        if s.bandConnected {
+            let r = s.storedReadings
+            return r == 0 ? "Band connected · no readings yet" : "\(r) readings · band connected"
+        }
+        return "Searching for strap — tap to fix"
+    }
+}
+
 /// Session scorecard at the top of a session review: the headline, three numbers,
 /// round by round, and one button to share it.
 struct ScorecardHeader: View {

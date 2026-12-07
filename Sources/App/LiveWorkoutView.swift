@@ -79,6 +79,8 @@ struct LiveWorkoutView: View {
                                 idleHeartRate(currentZone: currentZone)
                             }
 
+                            FightLoggerCard()
+
                             WeekStrip()
 
                             FightCountdownCard()
