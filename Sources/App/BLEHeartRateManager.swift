@@ -664,7 +664,7 @@ struct DeviceScannerSheet: View {
                                                      ? "\(s.storedReadings) readings stored · band connected"
                                                      : "Looking for your band…")
                                                     .font(.caption)
-                                                    .foregroundStyle(s.bandConnected ? .secondary : .orange)
+                                                    .foregroundStyle(s.bandConnected ? Color.secondary : Color.orange)
                                             }
                                         }
                                     }
