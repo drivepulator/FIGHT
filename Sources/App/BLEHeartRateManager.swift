@@ -82,9 +82,12 @@ final class BLEHeartRateManager: NSObject, ObservableObject {
     @Published var loggerStatus: LoggerProtocol.Status?
     /// Called with the readings a logger sent back after a gap.
     var onLoggerReadings: (([LoggerProtocol.Reading]) -> Void)?
+    /// True while a download from the logger is in flight.
+    @Published private(set) var loggerDownloading = false
+    /// Live count of readings received so far during the current download.
+    @Published private(set) var loggerIncomingCount: Int = 0
     private var loggerControl: CBCharacteristic?
     private var loggerIncoming: [LoggerProtocol.Reading] = []
-    private var loggerDownloading = false
     private var loggerRequestedAt: Date?
 
     private var centralManager: CBCentralManager!
@@ -260,6 +263,7 @@ final class BLEHeartRateManager: NSObject, ObservableObject {
         loggerControl = nil
         loggerIncoming = []
         loggerDownloading = false
+        loggerIncomingCount = 0
         isConnected = false
         isConnecting = false
         connectStartedAt = nil
@@ -416,6 +420,7 @@ final class BLEHeartRateManager: NSObject, ObservableObject {
         // One download at a time (a stuck one is given up after 20 s).
         if loggerDownloading, let at = loggerRequestedAt, Date().timeIntervalSince(at) < 20 { return }
         loggerDownloading = true
+        loggerIncomingCount = 0
         loggerRequestedAt = Date()
         loggerIncoming = []
         writeLogger(LoggerProtocol.sendSince(since))
@@ -432,14 +437,22 @@ final class BLEHeartRateManager: NSObject, ObservableObject {
         writeLogger(LoggerProtocol.clearLog)
     }
 
+    /// Re-send the current time to the logger (called automatically on connect; call manually after long disconnect).
+    func loggerSyncClock() {
+        guard isLogger else { return }
+        writeLogger(LoggerProtocol.setClock(Date()))
+    }
+
     private func handleLoggerPacket(_ data: Data) {
         switch LoggerProtocol.parsePacket(data) {
         case .readings(let r):
             loggerIncoming.append(contentsOf: r)
+            loggerIncomingCount = loggerIncoming.count
         case .end:
             let readings = loggerIncoming
             loggerIncoming = []
             loggerDownloading = false
+            loggerIncomingCount = 0
             if !readings.isEmpty { onLoggerReadings?(readings) }
         case nil:
             break
@@ -633,18 +646,30 @@ struct DeviceScannerSheet: View {
                                 }
                             }
                             if bleManager.isLogger {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    if let s = bleManager.loggerStatus {
-                                        Label(s.bandConnected ? "Band connected to the logger" : "Logger can't find your band",
-                                              systemImage: s.bandConnected ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                            .foregroundStyle(s.bandConnected ? Color.green : Color.orange)
+                                NavigationLink {
+                                    FightLoggerView()
+                                        .environmentObject(bleManager)
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: "cpu")
+                                            .font(.title3)
+                                            .foregroundStyle(Theme.red)
+                                            .frame(width: 28)
+                                            .accessibilityHidden(true)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("FIGHT Logger")
+                                                .font(.subheadline.weight(.semibold))
+                                            if let s = bleManager.loggerStatus {
+                                                Text(s.bandConnected
+                                                     ? "\(s.storedReadings) readings stored · band connected"
+                                                     : "Looking for your band…")
+                                                    .font(.caption)
+                                                    .foregroundStyle(s.bandConnected ? .secondary : .orange)
+                                            }
+                                        }
                                     }
-                                    Text("The logger keeps every reading. If your phone drops out, the missed time is filled in with real data when it reconnects.")
-                                        .foregroundStyle(.secondary)
-                                    Button("Pair the logger with a different band") { bleManager.loggerForgetBand() }
-                                        .controlSize(.small)
+                                    .padding(.vertical, 4)
                                 }
-                                .font(.caption)
                             }
                             Button("Disconnect", role: .destructive) {
                                 if WorkoutSession.shared?.isRecording == true {
