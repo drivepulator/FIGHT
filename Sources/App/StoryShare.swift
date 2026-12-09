@@ -181,7 +181,7 @@ struct StoryData {
         if let fight = profile.fightDate, fight > Date() {
             d.fightDate = fight
             d.kgToGo = max(0, (store.weighIns.first { $0.profileID == profile.id }?.weightKg ?? profile.weightKg) - profile.targetFightWeightKg)
-            if let plan = CampPlanner.buildPlan(profile: profile, workouts: store.workouts),
+            if let plan = CampPlanner.buildPlan(profile: profile, workouts: store.workouts, gym: store.gymLoads),
                let week = plan.currentWeek, let i = plan.weeks.firstIndex(where: { $0.start == week.start }) {
                 d.campWeek = (i + 1, plan.weeks.count, week.title)
             }

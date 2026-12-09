@@ -45,6 +45,7 @@ final class WorkoutStore: ObservableObject {
         if familyLinkActive {
             familyLift = FamilyLinkIO.read()?.apps[FamilyLink.lift]
             if let r = FamilyLink.importedReading(familyLift, existing: activeReadings) { addReadiness(r) }
+            if let w = FamilyLink.importedWeighIn(familyLift, existing: weighIns, profileID: activeProfileID) { addWeighIn(w) }
         }
         let next = FamilyLink.merge(family: FamilyLink.gymLoads(familyLift), health: healthGymLoads)
         if next != gymLoads { gymLoads = next }
@@ -62,7 +63,7 @@ final class WorkoutStore: ObservableObject {
         guard familyLinkActive else { return }
         let profile = activeProfile
         FamilyLinkIO.write(FamilyLink.entry(profile: profile, workouts: workouts, readings: activeReadings,
-                                            readiness: coachProfileID == profile.id ? coachReport?.readiness.score : nil))
+                                            weighIns: weighIns, readiness: coachProfileID == profile.id ? coachReport?.readiness.score : nil))
     }
 
     // MARK: Shared coach report (computed once, in the background)

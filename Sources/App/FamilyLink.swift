@@ -18,8 +18,10 @@ struct FamilyEntry: Codable, Hashable {
     var fightDate: Date?
     /// The last few weeks of sessions, newest last.
     var sessions: [FamilySession] = []
-    /// Current body weight, kg, as of `updated`.
+    /// The latest weigh-in typed into this app (kg) and when it was taken. Readings imported from
+    /// Apple Health or from the other app are never sent, so nothing echoes back and forth.
     var bodyWeight: Double?
+    var bodyWeightDate: Date?
 }
 
 struct FamilyCheck: Codable, Hashable {
@@ -42,6 +44,8 @@ struct FamilySession: Codable, Hashable {
     var legs: Bool
     /// Training load in the shared TRIMP / session-RPE units, when the app worked it out.
     var load: Double?
+    /// Hard by the sending app's own rule (it has the full data); the other app uses it as sent.
+    var hard: Bool?
 }
 
 /// A LIFT gym session, counted in FIGHT's training load.
@@ -68,7 +72,7 @@ enum FamilyLink {
         return entry.sessions.filter { $0.kind == .gym }.map { s in
             let load = s.load ?? s.rpe * s.minutes * 0.25
             return GymLoad(date: s.date, minutes: s.minutes, load: load,
-                           hard: (s.legs && s.rpe >= 8) || load >= 90, legs: s.legs)
+                           hard: s.hard ?? (s.rpe >= 8 || load >= 90), legs: s.legs)
         }
     }
 
@@ -87,11 +91,20 @@ enum FamilyLink {
                                 sleepQuality: 3, soreness: c.soreness ?? 2, source: "lift", sleepHours: c.sleepHours)
     }
 
+    /// LIFT's latest weigh-in, for a day this fighter has none yet.
+    static func importedWeighIn(_ entry: FamilyEntry?, existing: [WeighIn], profileID: UUID,
+                                calendar: Calendar = .current) -> WeighIn? {
+        guard let kg = entry?.bodyWeight, let date = entry?.bodyWeightDate, kg >= 30, kg <= 250,
+              !existing.contains(where: { $0.profileID == profileID && calendar.isDate($0.date, inSameDayAs: date) })
+        else { return nil }
+        return WeighIn(profileID: profileID, date: date, weightKg: kg, notes: "From LIFT", source: "lift")
+    }
+
     // MARK: Writing FIGHT
 
     /// FIGHT's own entry: the last 28 days of sessions, the latest check, readiness and fight date.
     static func entry(profile: AthleteProfile, workouts: [SavedWorkout], readings: [ReadinessReading],
-                      readiness: Int?, now: Date = Date()) -> FamilyEntry {
+                      weighIns: [WeighIn] = [], readiness: Int?, now: Date = Date()) -> FamilyEntry {
         let from = now.addingTimeInterval(-28 * 86_400)
         let sessions = workouts
             .filter { $0.profileID == profile.id && $0.startDate >= from }
@@ -100,7 +113,8 @@ enum FamilyLink {
                 let sparring = w.category == .sparring || w.drillTag == .hardSparring || w.drillTag == .sharkTank
                 return FamilySession(date: w.startDate, minutes: w.duration / 60, kind: sparring ? .sparring : .kickboxing,
                                      rpe: Double(w.rpe), averageHR: w.averageBPM > 0 ? w.averageBPM : nil,
-                                     legs: sparring, load: w.effectiveLoad)
+                                     legs: sparring, load: w.effectiveLoad,
+                                     hard: CoachEngine.isHardSession(w, profile: profile))
             }
         let latest = readings
             .filter { $0.source != "lift" && now.timeIntervalSince($0.date) < 18 * 3600 }
@@ -109,8 +123,10 @@ enum FamilyLink {
             FamilyCheck(date: $0.date, sleepHours: $0.sleepHours, soreness: $0.hasSelfRatings ? $0.soreness : nil,
                         legsSore: nil, restingHR: $0.restingHR, hrv: $0.rmssd)
         }
+        let own = weighIns.filter { $0.profileID == profile.id && $0.isOwn && $0.date <= now }.max { $0.date < $1.date }
         return FamilyEntry(app: fight, updated: now, readiness: readiness, check: check,
-                           fightDate: profile.fightDate, sessions: sessions, bodyWeight: profile.weightKg)
+                           fightDate: profile.fightDate, sessions: sessions,
+                           bodyWeight: own?.weightKg, bodyWeightDate: own?.date)
     }
 
     /// Replaces our entry and keeps everyone else's.

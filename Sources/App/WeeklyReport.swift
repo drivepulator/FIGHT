@@ -48,7 +48,7 @@ struct WeeklyReportData {
             reviews[s.id] = CoachEngine.review(workout: s, profile: profile, history: store.workouts)
         }
         self.reviews = reviews
-        self.plan = CampPlanner.buildPlan(profile: profile, workouts: store.workouts, now: now)
+        self.plan = CampPlanner.buildPlan(profile: profile, workouts: store.workouts, gym: store.gymLoads, now: now)
         self.weight = CampPlanner.weightStatus(weighIns: store.weighIns, readings: store.activeReadings, profile: profile, now: now)
         self.readings = store.activeReadings.filter { $0.date >= weekStart }.sorted { $0.date < $1.date }
         self.weighIns = store.weighIns

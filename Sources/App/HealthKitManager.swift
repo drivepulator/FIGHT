@@ -58,7 +58,7 @@ final class HealthKitManager: ObservableObject {
                 $0.profileID == profileID && abs($0.date.timeIntervalSince(s.date)) < 4 * 3600
             }
             guard !duplicate, s.value >= 30, s.value <= 250 else { continue }
-            workoutStore.addWeighIn(WeighIn(profileID: profileID, date: s.date, weightKg: s.value, notes: "Apple Health"))
+            workoutStore.addWeighIn(WeighIn(profileID: profileID, date: s.date, weightKg: s.value, notes: "Apple Health", source: "health"))
             added += 1
         }
         statusMessage = added == 0 ? "No new weigh-ins in Apple Health" : "Imported \(added) weigh-in\(added == 1 ? "" : "s") from Apple Health"
@@ -123,9 +123,10 @@ final class HealthKitManager: ObservableObject {
                 let minutes = w.duration / 60
                 let rpe = (w.metadata?["LiftRPE"] as? Double) ?? 7
                 let session = w.metadata?["LiftSession"] as? String ?? ""
-                let legs = ["lower", "fullA", "fullB"].contains(session)
+                let legs = ["lower", "lowerB", "fullA", "fullB"].contains(session)
                 let load = rpe * minutes * 0.25
-                return GymLoad(date: w.startDate, minutes: minutes, load: load, hard: (legs && rpe >= 8) || load >= 90, legs: legs)
+                // Same rule LIFT uses (Load.isHard), so both apps call the same sessions hard.
+                return GymLoad(date: w.startDate, minutes: minutes, load: load, hard: rpe >= 8 || load >= 90, legs: legs)
             }
         } catch {
             return []

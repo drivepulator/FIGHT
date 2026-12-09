@@ -100,10 +100,13 @@ Banister impulse-response model on daily session load, with an 84-day warm-up wi
 | Component | worst → best | Weight |
 |---|---|---|
 | Form (TSB) | −30 → +10 | 30% |
-| Today's ln RMSSD z-score vs. the previous 14 checks | −2 → +0.5 | 25% |
-| Resting HR vs. baseline | +8 → −2 BPM | 15% |
+| HRV trend: 7-day mean ln RMSSD (today included) vs. days 7–60, in SDs; changes under 0.5 SD count as 0. Fewer than 7 older checks: today vs. the last 14 | −2 → +0.5 | 25% |
+| Resting HR vs. the last 30 days | +8 → −2 BPM | 15% |
 | Sleep + (6 − soreness) | 2 → 10 | 15% |
-| Hours since the last hard session (≥ 20% time in Z4–5 or TRIMP ≥ 90) | 12 → 48 | 15% |
+| Hours since the last hard session ended (≥ 20% time in Z4–5 or load ≥ 90; a LIFT session with effort 8+ or load ≥ 90) | 12 → 48 | 15% |
+| Morning jump vs. your usual (AirPods) | 0.85 → 1.02 | 10% |
+
+Weights are renormalised over the parts that have data. LIFT uses the same model, so one morning gets the same score in both apps (LIFT has no jump test, so that part drops out).
 
 Labels: **Primed** ≥ 75 · **Good to train** ≥ 55 · **Go easy** ≥ 35 · **Recover** below 35. A check counts as "today" if it was taken within the last 18 hours.
 

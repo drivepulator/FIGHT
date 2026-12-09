@@ -38,6 +38,11 @@ struct WeighIn: Codable, Identifiable, Equatable {
     /// Urine colour on the 8-point Armstrong hydration chart (1 = clear, 8 = dark), optional.
     var urineColor: Int?
     var notes: String = ""
+    /// Where it came from: nil = typed into FIGHT, "health" = Apple Health, "lift" = LIFT.
+    var source: String?
+
+    /// Typed into FIGHT itself (not imported), so it's the one FIGHT shares with LIFT.
+    var isOwn: Bool { source == nil && notes != "Apple Health" }
 }
 
 struct WeightWarning: Identifiable {
@@ -301,7 +306,10 @@ enum CampPlanner {
 
     // MARK: Periodization
 
-    static func buildPlan(profile: AthleteProfile, workouts allWorkouts: [SavedWorkout], now: Date = Date()) -> CampPlan? {
+    /// `gym` is LIFT's strength work: it counts toward the camp's load like any session, as it does
+    /// in the coach's fitness and fatigue.
+    static func buildPlan(profile: AthleteProfile, workouts allWorkouts: [SavedWorkout], gym: [GymLoad] = [],
+                          now: Date = Date()) -> CampPlan? {
         guard let fight = profile.fightDate else { return nil }
         let cal = Calendar.current
         let n = min(max(profile.campLengthWeeks, 4), 16)
@@ -311,7 +319,7 @@ enum CampPlanner {
 
         // Baseline = chronic load (fitness) at camp start, as a weekly figure.
         let refDate = min(now, campStart)
-        let fitnessAtStart = CoachEngine.trainingLoad(workouts: workouts, days: 1, now: refDate).last?.fitness ?? 0
+        let fitnessAtStart = CoachEngine.trainingLoad(workouts: workouts, gym: gym, days: 1, now: refDate).last?.fitness ?? 0
         let baseline = max(250, fitnessAtStart * 7)
 
         let taperWeeks = n >= 10 ? 2 : 1
@@ -351,11 +359,13 @@ enum CampPlanner {
 
             let content = weekContent(phase: phase, isFightWeek: isFightWeek, deload: deload, profile: profile)
             let inWeek = workouts.filter { $0.startDate >= start && $0.startDate < end }
+            let gymInWeek = gym.filter { $0.date >= start && $0.date < end && $0.date <= now }
             weeks.append(CampWeek(
                 index: i, start: start, end: end, phase: phase, isDeload: deload, isFightWeek: isFightWeek,
                 targetLoad: target.rounded(), targetSessions: content.sessions, intensityMix: content.mix,
                 focus: content.focus, keySessions: content.keys,
-                actualLoad: inWeek.reduce(0) { $0 + $1.effectiveLoad }, actualSessions: inWeek.count
+                actualLoad: inWeek.reduce(0) { $0 + $1.effectiveLoad } + gymInWeek.reduce(0) { $0 + $1.load },
+                actualSessions: inWeek.count + gymInWeek.count
             ))
         }
 

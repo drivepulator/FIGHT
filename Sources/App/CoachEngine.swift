@@ -215,7 +215,8 @@ enum CoachEngine {
         return ((z[1] + z[2]) / total, z[3] / total, (z[4] + z[5]) / total)
     }
 
-    private static func isHardSession(_ w: SavedWorkout, profile: AthleteProfile) -> Bool {
+    /// ≥ 20 % of the time in zones 4–5, or a big load. LIFT gets this flag with each session.
+    static func isHardSession(_ w: SavedWorkout, profile: AthleteProfile) -> Bool {
         let total = max(1, w.zoneSeconds.values.reduce(0, +))
         let high = w.zoneSeconds[4, default: 0] + w.zoneSeconds[5, default: 0]
         return high / total >= 0.20 || w.effectiveLoad >= 90
@@ -636,10 +637,11 @@ enum CoachEngine {
         )
     }
 
-    /// HRV readiness the sports-science way (Plews / Buchheit): the 7-day average of ln RMSSD
-    /// against your normal range over the 8–60 days before, in units of that range's spread,
-    /// blended with today's single reading. Small wobbles (under half an SD) count as normal.
-    /// Falls back to today vs the last 14 readings while the history is short.
+    /// HRV readiness the sports-science way (Plews 2012, 2013; Buchheit 2014): the 7-day average of
+    /// ln RMSSD (today included) against your normal range over the 7–60 days before, in units of
+    /// that range's spread. One morning alone is too noisy to act on, so it only counts through the
+    /// average. Small wobbles (under half an SD) count as normal. Falls back to today vs the last
+    /// 14 readings while the history is short. LIFT uses the same rule (Load.swift `hrvSignal`).
     static func hrvSignal(today: ReadinessReading, readings: [ReadinessReading], now: Date) -> Double? {
         guard let ln = today.lnRMSSD else { return nil }
         func age(_ r: ReadinessReading) -> Double { now.timeIntervalSince(r.date) / 86400 }
@@ -651,7 +653,7 @@ enum CoachEngine {
                 let d = v - m
                 return abs(d) < 0.5 * sdv ? 0 : d / sdv      // inside the smallest worthwhile change
             }
-            return 0.6 * z(w) + 0.4 * z(ln)
+            return z(w)
         }
         let base = readings.filter { $0.id != today.id }.prefix(14).compactMap(\.lnRMSSD)
         guard base.count >= 3, let m = mean(base), let sdv = sd(base), sdv > 0 else { return nil }

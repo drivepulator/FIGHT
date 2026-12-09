@@ -71,7 +71,7 @@ struct CoachView: View {
     private func content(_ report: CoachReport) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                if let plan = CampPlanner.buildPlan(profile: workoutStore.activeProfile, workouts: workoutStore.workouts),
+                if let plan = CampPlanner.buildPlan(profile: workoutStore.activeProfile, workouts: workoutStore.workouts, gym: workoutStore.gymLoads),
                    let week = plan.currentWeek {
                     NavigationLink {
                         CampView()

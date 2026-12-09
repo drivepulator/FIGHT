@@ -20,7 +20,7 @@ struct CampView: View {
 
     var body: some View {
         let profile = workoutStore.activeProfile
-        let plan = CampPlanner.buildPlan(profile: profile, workouts: workoutStore.workouts)
+        let plan = CampPlanner.buildPlan(profile: profile, workouts: workoutStore.workouts, gym: workoutStore.gymLoads)
         let weight = CampPlanner.weightStatus(weighIns: workoutStore.weighIns, readings: workoutStore.activeReadings, profile: profile)
 
             ScrollView {
@@ -50,7 +50,7 @@ struct CampView: View {
                         if let plan {
                             planCard(plan)
                         }
-                        if let comparison = CampCompare.compare(profile: profile, workouts: workoutStore.workouts, weighIns: workoutStore.weighIns) {
+                        if let comparison = CampCompare.compare(profile: profile, workouts: workoutStore.workouts, gym: workoutStore.gymLoads, weighIns: workoutStore.weighIns) {
                             CampCompareCard(comparison: comparison)
                         }
                         reminderCard

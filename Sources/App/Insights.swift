@@ -457,13 +457,14 @@ enum CampCompare {
         }
     }
 
-    static func compare(profile: AthleteProfile, workouts: [SavedWorkout], weighIns: [WeighIn], now: Date = Date()) -> CampComparison? {
+    static func compare(profile: AthleteProfile, workouts: [SavedWorkout], gym: [GymLoad] = [], weighIns: [WeighIn],
+                        now: Date = Date()) -> CampComparison? {
         guard let previous = profile.campHistory.last,
-              let current = CampPlanner.buildPlan(profile: profile, workouts: workouts, now: now) else { return nil }
+              let current = CampPlanner.buildPlan(profile: profile, workouts: workouts, gym: gym, now: now) else { return nil }
         var past = profile
         past.fightDate = previous.fightDate
         past.campLengthWeeks = previous.campLengthWeeks
-        guard let pastPlan = CampPlanner.buildPlan(profile: past, workouts: workouts, now: previous.fightDate.addingTimeInterval(86400)) else { return nil }
+        guard let pastPlan = CampPlanner.buildPlan(profile: past, workouts: workouts, gym: gym, now: previous.fightDate.addingTimeInterval(86400)) else { return nil }
 
         let mine = weighIns.filter { $0.profileID == profile.id }
         func weight(in start: Date, _ end: Date) -> Double? {

@@ -60,4 +60,63 @@ final class FamilyLinkTests: XCTestCase {
         let both = FamilyLink.merged(FamilyLink.merged(nil, with: liftEntry()), with: e)
         XCTAssertEqual(Set(both.apps.keys), [FamilyLink.lift, FamilyLink.fight])
     }
+
+    // MARK: Review fixes
+
+    func testLiftsHardFlagIsUsedAsSent() {
+        var e = liftEntry()
+        e.sessions[1].hard = true
+        XCTAssertEqual(FamilyLink.gymLoads(e).last?.hard, true, "LIFT's own call wins")
+    }
+
+    func testWeighInsAreSharedBothWaysWithoutEchoes() {
+        let now = Date()
+        var p = AthleteProfile()
+        p.weightKg = 70
+        let typed = WeighIn(profileID: p.id, date: now.addingTimeInterval(-86400), weightKg: 71)
+        let health = WeighIn(profileID: p.id, date: now.addingTimeInterval(-3600), weightKg: 70.5, notes: "Apple Health")
+        let fromLift = WeighIn(profileID: p.id, date: now, weightKg: 70.2, notes: "From LIFT", source: "lift")
+        let e = FamilyLink.entry(profile: p, workouts: [], readings: [], weighIns: [typed, health, fromLift], readiness: nil)
+        XCTAssertEqual(e.bodyWeight, 71, "only a weigh-in typed into FIGHT is sent")
+        XCTAssertEqual(e.bodyWeightDate, typed.date)
+
+        var lift = liftEntry(now: now)
+        lift.bodyWeight = 69.8
+        lift.bodyWeightDate = now.addingTimeInterval(-2 * 86400)
+        let w = FamilyLink.importedWeighIn(lift, existing: [typed], profileID: p.id)
+        XCTAssertEqual(w?.weightKg, 69.8)
+        XCTAssertEqual(w?.date, lift.bodyWeightDate, "kept at the time it was taken")
+        XCTAssertEqual(w?.isOwn, false)
+        lift.bodyWeightDate = typed.date.addingTimeInterval(600)
+        XCTAssertNil(FamilyLink.importedWeighIn(lift, existing: [typed], profileID: p.id), "that day already has one")
+        lift.bodyWeightDate = nil
+        XCTAssertNil(FamilyLink.importedWeighIn(lift, existing: [], profileID: p.id), "undated weights are ignored")
+    }
+
+    func testCampCountsLiftsGymWork() throws {
+        var p = AthleteProfile()
+        p.campLengthWeeks = 8
+        p.fightDate = Date().addingTimeInterval(50 * 86400)     // camp started about 6 days ago
+        let before = (10...30).map { GymLoad(date: Date().addingTimeInterval(-Double($0) * 86400), minutes: 60, load: 300, hard: true, legs: false) }
+        let thisWeek = [GymLoad(date: Date().addingTimeInterval(-3600), minutes: 60, load: 70, hard: false, legs: false)]
+        let without = try XCTUnwrap(CampPlanner.buildPlan(profile: p, workouts: []))
+        let with = try XCTUnwrap(CampPlanner.buildPlan(profile: p, workouts: [], gym: before + thisWeek))
+        XCTAssertGreaterThan(with.baselineWeeklyLoad, without.baselineWeeklyLoad, "gym fitness counts at camp start")
+        let week = try XCTUnwrap(with.weeks.first { $0.index == with.currentWeekIndex })
+        XCTAssertEqual(week.actualSessions, 1)
+        XCTAssertEqual(week.actualLoad, 70, accuracy: 0.001)
+    }
+
+    func testOneLowMorningOnlyCountsThroughTheWeek() {
+        let now = Date()
+        func reading(_ daysAgo: Double, _ rmssd: Double) -> ReadinessReading {
+            var r = ReadinessReading(durationSeconds: 120, restingHR: 55, rmssd: rmssd, artifactRate: 0, sleepQuality: 4, soreness: 2)
+            r.date = now.addingTimeInterval(-daysAgo * 86400)
+            return r
+        }
+        let history = (1...20).map { reading(Double($0), $0 % 2 == 0 ? 70 : 90) }
+        let low = reading(0, 50)
+        let z = CoachEngine.hrvSignal(today: low, readings: [low] + history, now: now) ?? -99
+        XCTAssertGreaterThan(z, -1, "LIFT gives the same morning the same answer")
+    }
 }
