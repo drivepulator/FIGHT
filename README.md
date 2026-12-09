@@ -187,7 +187,7 @@ The `Info.plist` files in `Sources/` are the source of truth. `project.yml` deli
 
 Every number is computed on the device from your own data, using established sports-science models: Banister's fitness-fatigue model, TRIMP, the acute-to-chronic workload ratio, Foster's monotony, RMSSD heart-rate variability with a 7-day trend against a 60-day normal range, and DFA α1 for the aerobic threshold. Ratings compare your last 28 days with the 28 days before.
 
-Formulas, thresholds and references are in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
+Formulas, thresholds and references are in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md). How the code is laid out and what is shared with LIFT: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ```mermaid
 flowchart LR
