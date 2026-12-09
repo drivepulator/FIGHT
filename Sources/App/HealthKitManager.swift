@@ -126,7 +126,7 @@ final class HealthKitManager: ObservableObject {
                 let legs = ["lower", "lowerB", "fullA", "fullB"].contains(session)
                 let load = rpe * minutes * 0.25
                 // Same rule LIFT uses (Load.isHard), so both apps call the same sessions hard.
-                return GymLoad(date: w.startDate, minutes: minutes, load: load, hard: rpe >= 8 || load >= 90, legs: legs)
+                return GymLoad(date: w.startDate, minutes: minutes, load: load, hard: rpe >= 8, legs: legs)
             }
         } catch {
             return []

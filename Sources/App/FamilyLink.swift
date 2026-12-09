@@ -72,7 +72,7 @@ enum FamilyLink {
         return entry.sessions.filter { $0.kind == .gym }.map { s in
             let load = s.load ?? s.rpe * s.minutes * 0.25
             return GymLoad(date: s.date, minutes: s.minutes, load: load,
-                           hard: s.hard ?? (s.rpe >= 8 || load >= 90), legs: s.legs)
+                           hard: s.hard ?? (s.rpe >= 8), legs: s.legs)
         }
     }
 
