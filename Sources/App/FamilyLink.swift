@@ -1,8 +1,9 @@
 import Foundation
 
-// The shared file the family apps (FIGHT, LIFT) read and write in their common App Group.
-// Each app owns one entry and only rewrites its own. The format matches LIFT's FamilyLink.swift;
-// keep the two in step. Apple Health stays the fallback when the group isn't available.
+// The shared file the family apps (FIGHT, LIFT, FEAST) read and write in their common App Group.
+// Each app owns one entry and only rewrites its own. The format matches LIFT's
+// Sources/LiftKit/FamilyLink.swift and FEAST's Sources/FeastKit/FamilyLink.swift; keep all three in step.
+// FIGHT rewrites the whole file through these structs, so every field must be here, even ones FIGHT doesn't use. Apple Health stays the fallback when the group isn't available.
 
 struct FamilyFile: Codable, Hashable {
     var version = 1
@@ -22,6 +23,17 @@ struct FamilyEntry: Codable, Hashable {
     /// Apple Health or from the other app are never sent, so nothing echoes back and forth.
     var bodyWeight: Double?
     var bodyWeightDate: Date?
+    /// Sessions planned for the next 7 days (LIFT's plan). FEAST reads it; FIGHT only carries it.
+    var upcoming: [FamilyPlannedSession]?
+}
+
+/// A session that hasn't happened yet.
+struct FamilyPlannedSession: Codable, Hashable {
+    enum Intensity: String, Codable { case easy, moderate, hard }
+    var date: Date
+    var minutes: Double
+    var kind: FamilySession.Kind
+    var intensity: Intensity
 }
 
 struct FamilyCheck: Codable, Hashable {
@@ -63,6 +75,7 @@ enum FamilyLink {
     static let fileName = "family.json"
     static let lift = "lift"
     static let fight = "fight"
+    static let feast = "feast"
 
     // MARK: Reading LIFT
 
@@ -91,13 +104,13 @@ enum FamilyLink {
                                 sleepQuality: 3, soreness: c.soreness ?? 2, source: "lift", sleepHours: c.sleepHours)
     }
 
-    /// LIFT's latest weigh-in, for a day this fighter has none yet.
-    static func importedWeighIn(_ entry: FamilyEntry?, existing: [WeighIn], profileID: UUID,
+    /// The latest weigh-in typed into LIFT or FEAST (`app`), for a day this fighter has none yet.
+    static func importedWeighIn(_ entry: FamilyEntry?, existing: [WeighIn], profileID: UUID, app: String = lift,
                                 calendar: Calendar = .current) -> WeighIn? {
         guard let kg = entry?.bodyWeight, let date = entry?.bodyWeightDate, kg >= 30, kg <= 250,
               !existing.contains(where: { $0.profileID == profileID && calendar.isDate($0.date, inSameDayAs: date) })
         else { return nil }
-        return WeighIn(profileID: profileID, date: date, weightKg: kg, notes: "From LIFT", source: "lift")
+        return WeighIn(profileID: profileID, date: date, weightKg: kg, notes: "From \(app.uppercased())", source: app)
     }
 
     // MARK: Writing FIGHT

@@ -120,3 +120,27 @@ final class FamilyLinkTests: XCTestCase {
         XCTAssertGreaterThan(z, -1, "LIFT gives the same morning the same answer")
     }
 }
+
+/// FEAST joins the family file: its weigh-ins come in, and LIFT's planned week survives FIGHT's rewrite.
+final class FamilyFeastTests: XCTestCase {
+    func testFeastWeighIn() {
+        let p = AthleteProfile()
+        let feast = FamilyEntry(app: FamilyLink.feast, updated: Date(), bodyWeight: 70.4, bodyWeightDate: Date())
+        let w = FamilyLink.importedWeighIn(feast, existing: [], profileID: p.id, app: FamilyLink.feast)
+        XCTAssertEqual(w?.weightKg, 70.4)
+        XCTAssertEqual(w?.source, "feast")
+        XCTAssertEqual(w?.notes, "From FEAST")
+        XCTAssertEqual(w?.isOwn, false)
+    }
+
+    func testUpcomingSurvivesRewrite() throws {
+        var lift = FamilyEntry(app: FamilyLink.lift, updated: Date(timeIntervalSince1970: 1_000))
+        lift.upcoming = [FamilyPlannedSession(date: Date(timeIntervalSince1970: 2_000), minutes: 60, kind: .gym, intensity: .moderate)]
+        let start = FamilyLink.merged(nil, with: lift)
+        let rewritten = FamilyLink.merged(start, with: FamilyEntry(app: FamilyLink.fight, updated: Date(timeIntervalSince1970: 3_000)))
+        let back = try JSONDecoder().decode(FamilyFile.self, from: JSONEncoder().encode(rewritten))
+        XCTAssertEqual(back.apps[FamilyLink.lift]?.upcoming, lift.upcoming)
+        let old = #"{"version":1,"apps":{"lift":{"app":"lift","updated":0,"sessions":[]}}}"#
+        XCTAssertNil(try JSONDecoder().decode(FamilyFile.self, from: Data(old.utf8)).apps["lift"]?.upcoming)
+    }
+}

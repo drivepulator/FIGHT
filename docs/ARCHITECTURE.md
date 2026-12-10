@@ -72,12 +72,13 @@ Verdicts: 75+ primed, 55–74 good, 35–54 easy, below 35 recover.
 
 ## Family link contract (`family.json` in App Group `group.com.shon.family`)
 
-- `FamilyFile { version, apps: [String: FamilyEntry] }`, with keys `"lift"` and `"fight"`. Each app rewrites **only its own entry** (`FamilyLink.merged`).
-- `FamilyEntry`: `updated`, `readiness`, `check` (today's morning check; HRV only when it's strap RMSSD), `fightDate`, `sessions` (last 28 days, each with `kind`, `rpe`, `averageHR`, `legs`, `load`, `hard`), `bodyWeight` + `bodyWeightDate` (the latest weigh-in **typed into that app**, never an imported one).
+- `FamilyFile { version, apps: [String: FamilyEntry] }`, with keys `"lift"`, `"fight"` and `"feast"`. Each app rewrites **only its own entry** (`FamilyLink.merged`).
+- `FamilyEntry`: `updated`, `readiness`, `check` (today's morning check; HRV only when it's strap RMSSD), `fightDate`, `sessions` (last 28 days, each with `kind`, `rpe`, `averageHR`, `legs`, `load`, `hard`), `bodyWeight` + `bodyWeightDate` (the latest weigh-in **typed into that app**, never an imported one), `upcoming` (optional: LIFT's planned sessions for the next 7 days, read by FEAST; FIGHT only carries it, but must decode it, because it rewrites the file through its own structs).
 - LIFT takes from FIGHT: fight sessions (preferred over Health for the same day), the fight date (if new and ahead), today's check if LIFT has none, and weigh-ins (merged as source `.fight`).
 - FIGHT takes from LIFT: gym loads (`GymLoad`, used in fitness/fatigue, readiness and the camp plan), today's check if FIGHT has none, and a weigh-in for a day FIGHT has none.
+- FIGHT takes from FEAST: a weigh-in for a day FIGHT has none (source `"feast"`). FEAST reads FIGHT's sessions and fight date to set food targets.
 - Fallback without the App Group: Apple Health. LIFT saves strength workouts with metadata `LiftSession` and `LiftRPE`, and reads kickboxing/martial-arts workouts, body mass, sleep, resting HR and HRV (SDNN).
-- Adding a field: make it optional (old files still decode), add it to **both** repos' `FamilyLink.swift`, and add a test in both.
+- Adding a field: make it optional (old files still decode), add it to all three repos' `FamilyLink.swift` (LIFT `Sources/LiftKit/`, FEAST `Sources/FeastKit/`), and add a test in each.
 
 ## Conventions
 

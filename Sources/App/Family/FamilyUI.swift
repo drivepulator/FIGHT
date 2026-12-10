@@ -1,10 +1,10 @@
 import SwiftUI
 import UIKit
 
-// The family look, shared by LIFT and FIGHT. This file is identical in both apps:
-// LIFT holds the original, and scripts/sync-family-ui.sh copies it into FIGHT.
-// Never edit FIGHT's copy. Each app supplies its own `Brand` (accent colour, storage prefix)
-// in its Theme.swift; everything else here is the same in both.
+// The family look, shared by LIFT, FIGHT and FEAST. This file is identical in all three apps:
+// LIFT holds the original, and scripts/sync-family-ui.sh copies it into FIGHT and FEAST.
+// Never edit the copies. Each app supplies its own `Brand` (accent colour, storage prefix)
+// in its Theme.swift; everything else here is the same everywhere.
 
 // MARK: - Surfaces and type
 
@@ -487,7 +487,8 @@ extension LiveZoneBand {
 
 // MARK: - Tab bar
 
-/// Two tabs with the round Start button between them (Today · START · Progress, Corner · START · Record).
+/// Two tabs with the round Start button between them (Today · START · Progress, Corner · START · Record,
+/// Today · + · Progress in FEAST).
 struct FamilyTabBar<Tab: Hashable>: View {
     struct Item {
         let tab: Tab
@@ -499,6 +500,8 @@ struct FamilyTabBar<Tab: Hashable>: View {
     let right: Item
     @Binding var selection: Tab
     var startLabel = "Start workout"
+    /// The symbol in the round button: play to start a workout, plus to log food.
+    var startIcon = "play.fill"
     let onStart: () -> Void
     @State private var starts = 0
 
@@ -511,7 +514,7 @@ struct FamilyTabBar<Tab: Hashable>: View {
             } label: {
                 ZStack {
                     Circle().fill(Brand.accent).frame(width: 64, height: 64)
-                    Image(systemName: "play.fill").font(.title2.weight(.bold)).foregroundStyle(.white)
+                    Image(systemName: startIcon).font(.title2.weight(.bold)).foregroundStyle(.white)
                 }
                 .contentShape(Circle())
             }

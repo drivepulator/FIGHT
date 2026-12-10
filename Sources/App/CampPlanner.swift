@@ -38,7 +38,7 @@ struct WeighIn: Codable, Identifiable, Equatable {
     /// Urine colour on the 8-point Armstrong hydration chart (1 = clear, 8 = dark), optional.
     var urineColor: Int?
     var notes: String = ""
-    /// Where it came from: nil = typed into FIGHT, "health" = Apple Health, "lift" = LIFT.
+    /// Where it came from: nil = typed into FIGHT, "health" = Apple Health, "lift" = LIFT, "feast" = FEAST.
     var source: String?
 
     /// Typed into FIGHT itself (not imported), so it's the one FIGHT shares with LIFT.

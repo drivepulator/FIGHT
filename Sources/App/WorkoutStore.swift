@@ -40,12 +40,16 @@ final class WorkoutStore: ObservableObject {
 
     var familyLinkActive: Bool { FamilyLinkIO.isAvailable }
 
-    /// Reads LIFT's entry, takes today's LIFT check if FIGHT has none, then publishes FIGHT's own entry.
+    /// Reads LIFT's entry, takes today's LIFT check if FIGHT has none, takes LIFT's and FEAST's weigh-ins for
+    /// days FIGHT has none, then publishes FIGHT's own entry.
     func syncFamily() {
         if familyLinkActive {
-            familyLift = FamilyLinkIO.read()?.apps[FamilyLink.lift]
+            let file = FamilyLinkIO.read()
+            familyLift = file?.apps[FamilyLink.lift]
             if let r = FamilyLink.importedReading(familyLift, existing: activeReadings) { addReadiness(r) }
-            if let w = FamilyLink.importedWeighIn(familyLift, existing: weighIns, profileID: activeProfileID) { addWeighIn(w) }
+            for app in [FamilyLink.lift, FamilyLink.feast] {
+                if let w = FamilyLink.importedWeighIn(file?.apps[app], existing: weighIns, profileID: activeProfileID, app: app) { addWeighIn(w) }
+            }
         }
         let next = FamilyLink.merge(family: FamilyLink.gymLoads(familyLift), health: healthGymLoads)
         if next != gymLoads { gymLoads = next }
